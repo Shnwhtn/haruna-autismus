@@ -147,7 +147,7 @@ Loader {
                         onTriggered: {
                             root.activePage = SettingsWindow.Page.Playlist
                             settingsWindow.pageStack.removePage(1)
-                            settingsWindow.pageStack.push(`${settingsWindow.settingsPath}/PlaylistPage.qml`)
+                            settingsWindow.pageStack.push(`${settingsWindow.settingsPath}/PlaylistPage.qml`, {m_mpv: root.m_mpv})
                         }
                     },
                     Kirigami.Action {

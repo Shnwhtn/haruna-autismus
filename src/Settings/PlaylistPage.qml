@@ -19,81 +19,118 @@ SettingsBasePage {
 
     GridLayout {
         id: content
-
         columns: 2
 
-        Label {
-            text: KI18n.i18nc("@label:listbox", "Position")
-            Layout.alignment: Qt.AlignRight
-        }
-
-        ComboBox {
-            textRole: "text"
-            valueRole: "value"
-            model: ListModel {
-                id: positionModel
-            }
-            Component.onCompleted: {
-                const left = {
-                    text: KI18n.i18nc("@item:listbox playlist position", "Left"),
-                    value: "left"
-                }
-                positionModel.append(left)
-
-                const right = {
-                    text: KI18n.i18nc("@item:listbox playlist position", "Right"),
-                    value: "right"
-                }
-                positionModel.append(right)
-
-                currentIndex = indexOfValue(PlaylistSettings.position)
-            }
-
-            onActivated: function(index) {
-                PlaylistSettings.position = model.get(index).value
+        // Top checkbox - LEFT aligned (special case)
+        CheckBox {
+            id: disablePlaylistCheckBox
+            checked: PlaylistSettings.disablePlaylist
+            onClicked: {
+                PlaylistSettings.disablePlaylist = checked
                 PlaylistSettings.save()
             }
-        }
 
-        Label {
-            text: KI18n.i18nc("@label:listbox", "Playlist style")
-            Layout.alignment: Qt.AlignRight
-        }
-
-        ComboBox {
-            textRole: "text"
-            valueRole: "value"
-            model: ListModel {
-                id: styleModel
+            text: checked ? KI18n.i18nc("@option:check", "Disable playlist functionality") : 
+                      KI18n.i18nc("@option:check", "Enable playlist functionality")
+            ToolTip {
+                text: KI18n.i18nc("@info:tooltip", "Enable or disable all playlist functionality")
+                delay: HarunaApp.isAltKeyPressed ? 0 : Kirigami.Units.toolTipDelay
+                visible: disablePlaylistCheckBox.hovered
+                         && (GeneralSettings.showExplanatoryToolTips || HarunaApp.isAltKeyPressed)
             }
-            Component.onCompleted: {
-                const defaultStyle = {
-                    text: KI18n.i18nc("@item:listbox the style of the playlist", "Default"),
-                    value: "default"
-                }
-                styleModel.append(defaultStyle)
 
-                const thumbnail = {
-                    text: KI18n.i18nc("@item:listbox the style of the playlist", "With thumbnails"),
-                    value: "withThumbnails"
-                }
-                styleModel.append(thumbnail)
-
-                const index = indexOfValue(PlaylistSettings.style)
-                currentIndex = index === -1 ? 0 : index
-            }
-            onActivated: function(index) {
-                PlaylistSettings.style = model.get(index).value
-                PlaylistSettings.save()
-            }
+            Layout.columnSpan: 2  // Full width for top checkbox
         }
 
-        Label {
-            text: KI18n.i18nc("@label:listbox", "Playback behavior")
-            Layout.alignment: Qt.AlignRight
-        }
+        Item { Layout.preferredWidth: 1; Layout.preferredHeight: 1 }
 
+        // Position dropdown - disabled when checkbox is checked
         RowLayout {
+            enabled: !disablePlaylistCheckBox.checked
+            Label {
+                text: KI18n.i18nc("@label:listbox", "Position")
+                Layout.fillWidth: true
+            }
+
+            ComboBox {
+                id: positionComboBox
+                textRole: "text"
+                valueRole: "value"
+                model: ListModel {
+                    id: positionModel
+                }
+                Component.onCompleted: {
+                    const left = {
+                        text: KI18n.i18nc("@item:listbox playlist position", "Left"),
+                        value: "left"
+                    }
+                    positionModel.append(left)
+
+                    const right = {
+                        text: KI18n.i18nc("@item:listbox playlist position", "Right"),
+                        value: "right"
+                    }
+                    positionModel.append(right)
+
+                    currentIndex = indexOfValue(PlaylistSettings.position)
+                }
+
+                onActivated: function(index) {
+                    PlaylistSettings.position = model.get(index).value
+                    PlaylistSettings.save()
+                }
+            }
+        }
+
+        Item { Layout.preferredWidth: 1; Layout.preferredHeight: 1 }
+
+        // Playlist style dropdown - disabled when checkbox is checked
+        RowLayout {
+            enabled: !disablePlaylistCheckBox.checked
+            Label {
+                text: KI18n.i18nc("@label:listbox", "Playlist style")
+                Layout.fillWidth: true
+            }
+
+            ComboBox {
+                id: styleComboBox
+                textRole: "text"
+                valueRole: "value"
+                model: ListModel {
+                    id: styleModel
+                }
+                Component.onCompleted: {
+                    const defaultStyle = {
+                        text: KI18n.i18nc("@item:listbox the style of the playlist", "Default"),
+                        value: "default"
+                    }
+                    styleModel.append(defaultStyle)
+
+                    const thumbnail = {
+                        text: KI18n.i18nc("@item:listbox the style of the playlist", "With thumbnails"),
+                        value: "withThumbnails"
+                    }
+                    styleModel.append(thumbnail)
+
+                    currentIndex = indexOfValue(PlaylistSettings.style)
+                }
+                onActivated: function(index) {
+                    PlaylistSettings.style = model.get(index).value
+                    PlaylistSettings.save()
+                }
+            }
+        }
+
+        Item { Layout.preferredWidth: 1; Layout.preferredHeight: 1 }
+
+        // Playback behavior dropdown - disabled when checkbox is checked
+        RowLayout {
+            enabled: !disablePlaylistCheckBox.checked
+            Label {
+                text: KI18n.i18nc("@label:listbox", "Playback behavior")
+                Layout.fillWidth: true
+            }
+
             ComboBox {
                 id: playbackBehaviorComboBox
                 textRole: "text"
@@ -132,30 +169,23 @@ SettingsBasePage {
                     PlaylistSettings.playbackBehavior = model.get(index).value
                     PlaylistSettings.save()
                 }
-                // When changed from mpris or toolbar, sync the GUI:
-                Connections {
-                    target: PlaylistSettings
-                    function onPlaybackBehaviorChanged() {
-                        const comboBox = playbackBehaviorComboBox
-                        comboBox.currentIndex = comboBox.indexOfValue(PlaylistSettings.playbackBehavior)
-                    }
-                }
             }
 
             ToolTipButton {
                 toolTipText: KI18n.i18nc("@info:tooltip playback description",
-                                   "<strong>Repeat playlist</strong>: playlist is repeated indefinitely<br>" +
-                                   "<strong>Stop after last item</strong>: playback stops after the last item in the playlist<br>" +
-                                   "<strong>Repeat item</strong>: current playing item is repeated indefinitely<br>" +
-                                   "<strong>Stop after item</strong>: playback stops after the current playing item")
+                                       "<strong>Repeat playlist</strong>: playlist is repeated indefinitely<br>" +
+                                       "<strong>Stop after last item</strong>: playback stops after the last item in the playlist<br>" +
+                                       "<strong>Repeat item</strong>: current playing item is repeated indefinitely<br>" +
+                                       "<strong>Stop after item</strong>: playback stops after the current playing item")
                 toolTipWidth: Math.min(450, root.width)
             }
         }
 
         Item { Layout.preferredWidth: 1; Layout.preferredHeight: 1 }
         CheckBox {
+            id: randomPlaybackCheckBox
             checked: PlaylistSettings.randomPlayback
-            enabled: ["StopAfterLast", "RepeatPlaylist"].includes(PlaylistSettings.playbackBehavior)
+            enabled: ["StopAfterLast", "RepeatPlaylist"].includes(PlaylistSettings.playbackBehavior) && !disablePlaylistCheckBox.checked
             text: KI18n.i18nc("@item:listbox the playback behavior of the playlist", "Random playback")
             onClicked: {
                 PlaylistSettings.randomPlayback = checked
@@ -165,7 +195,9 @@ SettingsBasePage {
 
         Item { Layout.preferredWidth: 1; Layout.preferredHeight: 1 }
         CheckBox {
+            id: showToolbarCheckBox
             checked: PlaylistSettings.showToolbar
+            enabled: !disablePlaylistCheckBox.checked
             text: KI18n.i18nc("@option:check", "Show toolbar")
             onClicked: {
                 PlaylistSettings.showToolbar = checked
@@ -176,9 +208,10 @@ SettingsBasePage {
         Item { Layout.preferredWidth: 1; Layout.preferredHeight: 1 }
         CheckBox {
             id: overlayVideoCheckBox
-
+            
             checked: PlaylistSettings.overlayVideo
             text: KI18n.i18nc("@option:check", "Overlay video")
+            enabled: !disablePlaylistCheckBox.checked
             onClicked: {
                 PlaylistSettings.overlayVideo = checked
                 PlaylistSettings.save()
@@ -194,8 +227,10 @@ SettingsBasePage {
 
         Item { Layout.preferredWidth: 1; Layout.preferredHeight: 1 }
         CheckBox {
+            id: showMediaTitleCheckBox
             checked: PlaylistSettings.showMediaTitle
             text: KI18n.i18nc("@option:check", "Show media title instead of file name")
+            enabled: !disablePlaylistCheckBox.checked
             onClicked: {
                 PlaylistSettings.showMediaTitle = checked
                 PlaylistSettings.save()
@@ -204,8 +239,10 @@ SettingsBasePage {
 
         Item { Layout.preferredWidth: 1; Layout.preferredHeight: 1 }
         CheckBox {
+            id: loadSiblingsCheckBox
             checked: PlaylistSettings.loadSiblings
             text: KI18n.i18nc("@option:check", "Auto load videos from same folder")
+            enabled: !disablePlaylistCheckBox.checked
             onClicked: {
                 PlaylistSettings.loadSiblings = checked
                 PlaylistSettings.save()
@@ -214,8 +251,10 @@ SettingsBasePage {
 
         Item { Layout.preferredWidth: 1; Layout.preferredHeight: 1 }
         CheckBox {
+            id: showRowNumberCheckBox
             checked: PlaylistSettings.showRowNumber
             text: KI18n.i18nc("@option:check", "Show row number")
+            enabled: !disablePlaylistCheckBox.checked
             onClicked: {
                 PlaylistSettings.showRowNumber = checked
                 PlaylistSettings.save()
@@ -224,8 +263,10 @@ SettingsBasePage {
 
         Item { Layout.preferredWidth: 1; Layout.preferredHeight: 1 }
         CheckBox {
+            id: canToggleWithMouseCheckBox
             checked: PlaylistSettings.canToggleWithMouse
             text: KI18n.i18nc("@option:check", "Toggle with mouse")
+            enabled: !disablePlaylistCheckBox.checked
             onClicked: {
                 PlaylistSettings.canToggleWithMouse = checked
                 PlaylistSettings.save()
@@ -236,6 +277,7 @@ SettingsBasePage {
         CheckBox {
             text: KI18n.i18nc("@option:check", "Increase font size when fullscreen")
             checked: PlaylistSettings.bigFontFullscreen
+            enabled: !disablePlaylistCheckBox.checked
             onClicked: {
                 PlaylistSettings.bigFontFullscreen = checked
                 PlaylistSettings.save()
@@ -248,6 +290,7 @@ SettingsBasePage {
 
             checked: PlaylistSettings.rememberState
             text: KI18n.i18nc("@option:check", "Remember last playlist state")
+            enabled: !disablePlaylistCheckBox.checked
             onClicked: {
                 PlaylistSettings.rememberState = checked
                 PlaylistSettings.save()
@@ -264,8 +307,10 @@ SettingsBasePage {
 
         Item { Layout.preferredWidth: 1; Layout.preferredHeight: 1 }
         CheckBox {
+            id: openWithSingleClickCheckBox
             checked: PlaylistSettings.openWithSingleClick
             text: KI18n.i18nc("@option:check", "Open items with single click")
+            enabled: !disablePlaylistCheckBox.checked
             onClicked: {
                 PlaylistSettings.openWithSingleClick = checked
                 PlaylistSettings.save()

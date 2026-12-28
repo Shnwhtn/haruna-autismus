@@ -79,6 +79,9 @@ MpvItem {
             hideCursor = false
             hideCursorTimer.restart()
 
+            if (PlaylistSettings.disablePlaylist) {
+                return
+            }
             if (!PlaylistSettings.canToggleWithMouse) {
                 return
             }

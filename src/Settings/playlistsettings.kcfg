@@ -10,6 +10,9 @@
                           http://www.kde.org/standards/kcfg/1.0/kcfg.xsd" >
   <kcfgfile name="haruna/haruna.conf" />
   <group name="Playlist">
+    <entry name="DisablePlaylist" type="bool">
+      <default>false</default>
+    </entry>
     <entry name="Position" type="String">
       <default>right</default>
     </entry>

@@ -173,6 +173,15 @@ ApplicationWindow {
         }
     }
 
+    Connections {
+        target: PlaylistSettings
+        function onDisablePlaylistChanged() {
+            if (PlaylistSettings.disablePlaylist && playlist.state === "visible") {
+                playlist.state = "hidden"
+            }
+        }
+    }
+
     MpvVideo {
         id: mpv
 
@@ -405,7 +414,9 @@ ApplicationWindow {
         FolderDialog {
             currentFolder: GeneralSettings.fileDialogLastLocation
             onAccepted: {
-                playlist.manager.visiblePlaylist.addFilesAndFolders([selectedFolder], PlaylistModel.Clear)
+                if (!PlaylistSettings.disablePlaylist) {
+                    playlist.manager.visiblePlaylist.addFilesAndFolders([selectedFolder], PlaylistModel.Clear)
+                }
                 GeneralSettings.fileDialogLastLocation = PathUtils.parentUrl(selectedFolder)
                 GeneralSettings.save()
                 destroy()
@@ -423,6 +434,9 @@ ApplicationWindow {
     Connections {
         target: actions
         function onTogglePlaylist() {
+            if (PlaylistSettings.disablePlaylist) {
+                return
+            }
             if (playlist.state === "visible") {
                 playlist.state = "hidden"
             } else {
